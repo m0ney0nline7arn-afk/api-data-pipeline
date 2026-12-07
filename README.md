@@ -65,7 +65,7 @@ Clone the repository:
 
 ```bash
 git clone https://github.com/m0ney0nline7arn-afk/api-data-pipeline.git
-cd 02_api_data_pipeline
+cd api-data-pipeline
 ```
 
 Create a virtual environment:
@@ -164,4 +164,4 @@ This project uses [JSONPlaceholder](https://jsonplaceholder.typicode.com/) as a 
 
 ## License
 
-MIT License
+This project is licensed under the MIT License. See the [License](License) file for details.
