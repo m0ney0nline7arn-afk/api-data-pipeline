@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {"id": "example_supplier", "name": "Поставщик", "base_url": "http://127.0.0.1:8765/supplier"}
+  ],
+  "endpoints": [
+    {"id": "example_supplier", "source_id": "example_supplier", "name": "Каталог",
+     "path": "/products", "records_path": "data",
+     "pagination": {"type": "cursor", "next_path": "pagination.next_cursor"}}
+  ],
+  "pipelines": [
+    {"id": "example_supplier", "name": "Каталог поставщика", "endpoint_id": "example_supplier",
+     "entity": "supplier", "unique_key": "id",
+     "mapping": {"id": {"target": "id", "required": true}, "name": "name",
+                 "price": {"target": "price", "type": "decimal"}},
+     "rules": {"price": {"min": 0}}}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {"id": "example_store", "name": "Магазин", "base_url": "http://127.0.0.1:8765"}
+  ],
+  "endpoints": [
+    {"id": "example_products", "source_id": "example_store", "name": "Товары",
+     "path": "/products", "records_path": "data",
+     "pagination": {"type": "page", "page_size": 100}}
+  ],
+  "pipelines": [
+    {"id": "example_products", "name": "Каталог магазина", "endpoint_id": "example_products",
+     "entity": "products", "unique_key": "id",
+     "mapping": {"id": {"target": "id", "type": "integer", "required": true},
+                 "name": "name", "price": {"target": "price", "type": "decimal"},
+                 "stock_quantity": {"target": "stock_quantity", "type": "integer"}},
+     "rules": {"price": {"min": 0}, "stock_quantity": {"min": 0}}}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "sources": [
+    {"id": "example_crm", "name": "CRM", "base_url": "http://127.0.0.1:8765/crm"}
+  ],
+  "endpoints": [
+    {"id": "example_customers", "source_id": "example_crm", "name": "Клиенты",
+     "path": "/customers", "records_path": "result.items",
+     "pagination": {"type": "page", "page_size": 100}}
+  ],
+  "pipelines": [
+    {"id": "example_customers", "name": "Клиенты CRM", "endpoint_id": "example_customers",
+     "entity": "customers", "unique_key": "id",
+     "mapping": {"id": {"target": "id", "required": true}, "full_name": "full_name",
+                 "email": {"target": "email", "transform": "lower"}},
+     "rules": {"email": {"required": true, "email": true}}}
+  ]
+}

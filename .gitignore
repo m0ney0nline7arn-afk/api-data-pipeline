@@ -33,3 +33,15 @@ dist/
 # Coverage
 .coverage
 htmlcov/
+
+# Local pipeline data
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+data/exports/
+!.env.example
+logs/
+.mypy_cache/
+.ruff_cache/
+.streamlit/secrets.toml

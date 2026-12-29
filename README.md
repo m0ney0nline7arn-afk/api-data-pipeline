@@ -1,167 +1,142 @@
 # API Data Pipeline
 
-A Python-based data automation tool that retrieves data from REST APIs, processes JSON responses, validates records, removes duplicates, and exports structured datasets to CSV and Excel.
+Локальная система загрузки REST-данных, проверки качества, синхронизации с SQLite и подготовки отчётов. Интерфейс работает на русском языке.
 
-## Overview
+## Возможности
 
-Many businesses regularly retrieve information from external services and manually transfer it into spreadsheets.
+- Настройка источников, endpoints и конвейеров в Streamlit
+- GET, повторные попытки, пагинация и извлечение вложенного JSON
+- Сопоставление полей, преобразование типов и правила проверки
+- Full Sync, инкрементальная загрузка по времени, Dry Run и upsert
+- История запусков, изменений и ошибок качества
+- Экспорт CSV, JSON и оформленных Excel-отчётов
+- Отдельный процесс планировщика и CLI
+- Локальный Demo API с синтетическим магазином, CRM и каталогом поставщика
 
-This project automates that workflow.
+## Архитектура
 
-The pipeline connects to an API, retrieves records, extracts selected fields, checks data quality, processes the results using Pandas, and generates CSV and Excel reports.
+~~~mermaid
+flowchart LR
+    A[REST API] --> B[Extraction]
+    B --> C[Mapping and validation]
+    C --> D[Deduplication]
+    D --> E[SQLite upsert]
+    E --> F[History]
+    E --> G[Streamlit]
+    E --> H[Excel / CSV / JSON]
+~~~
 
-## Features
+Конфигурации и результаты хранятся в SQLite. Записи разделены по конвейерам. Изменения фиксируются по полям, неизменённые записи пропускаются. Контрольная точка обновляется после полного успешного запуска.
 
-- HTTP GET requests using Requests
-- Configurable API URL and query parameters
-- HTTP status validation
-- Automatic retries for temporary server and connection errors
-- JSON response parsing
-- Configurable field selection
-- Missing-value detection
-- Duplicate record removal
-- Data processing with Pandas
-- CSV and Excel export
-- Processing statistics
-- Logging to file and console
-- Automated tests with Pytest
+## Требования и установка
 
-## Technology Stack
+Python 3.11 или новее. Интернет нужен только для установки зависимостей.
 
-| Technology | Purpose                   |
-| ---------- | ------------------------- |
-| Python     | Main programming language |
-| Requests   | API communication         |
-| Pandas     | Data processing           |
-| OpenPyXL   | Excel export              |
-| JSON       | Data format               |
-| Logging    | Execution monitoring      |
-| Pytest     | Automated testing         |
+Windows PowerShell
 
-## Project Structure
-
-```text
-02_api_data_pipeline/
-├── src/
-│   ├── config.py
-│   ├── api_client.py
-│   ├── processor.py
-│   ├── exporter.py
-│   ├── logging_config.py
-│   └── main.py
-├── tests/
-├── output/
-│   ├── api_data.csv
-│   └── api_data.xlsx
-├── logs/
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
-
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/m0ney0nline7arn-afk/api-data-pipeline.git
-cd api-data-pipeline
-```
-
-Create a virtual environment:
-
-```bash
+~~~powershell
 python -m venv .venv
-```
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe cli.py demo-init
+.\.venv\Scripts\python.exe -m streamlit run app.py
+~~~
 
-Activate it on Windows:
+Ubuntu / WSL2
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+~~~bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python cli.py demo-init
+.venv/bin/python -m streamlit run app.py
+~~~
 
-Install dependencies:
+Откройте адрес, показанный Streamlit. Команда demo-init создаёт демонстрационные записи, историю и отчёты в data/exports. Для повторной синхронизации нажмите «Запустить Demo API» в боковой панели или запустите отдельный процесс
 
-```bash
-pip install -r requirements.txt
-```
+~~~bash
+python -m demo_api.server
+~~~
 
-## Configuration
+## Демонстрация за 5–10 минут
 
-Edit `src/config.py`:
+1. Откройте панель управления и изучите показатели запусков.
+2. В источниках проверьте подключение к endpoint товаров.
+3. В сопоставлении выберите товары и предложите поля из сохранённых данных.
+4. Запустите Dry Run и сравните прогноз с текущими записями.
+5. Выполните Full Sync и убедитесь, что повторный запуск показывает неизменённые записи.
+6. Откройте историю изменений, ошибки качества и скачайте Excel.
+7. Перейдите в аналитику продаж после демонстрационной загрузки.
 
-```python
-API_URL = "https://jsonplaceholder.typicode.com/posts"
+## Настройка
 
-REQUEST_PARAMS = {}
+Скопируйте .env.example в .env при необходимости изменить пути базы, отчётов и логов. Можно также задавать эти переменные окружения. Путь базы в интерфейсе меняется для текущей сессии.
 
-REQUEST_TIMEOUT = 15
-MAX_RETRIES = 3
+Создайте источник и endpoint, задайте путь к массиву, тип пагинации и параметры. Создайте конвейер, укажите уникальный ключ результата, mapping и правила проверки. Для времени инкрементальной загрузки используется параметр updated_since. Если API использует другое имя, измените incremental_param в конфигурации конвейера. Перед полной загрузкой выполните Dry Run.
 
-SELECTED_FIELDS = [
-    "id",
-    "userId",
-    "title",
-    "body",
-]
-```
+Примеры импортируемых конфигураций находятся в config/examples. Они используют локальный Demo API.
 
-You can change the API endpoint, query parameters, timeout, retry limit, and selected fields.
+~~~bash
+python cli.py import-config config/examples/store.json
+python cli.py list-pipelines
+python cli.py run products --dry-run
+python cli.py run products --mode full
+python cli.py run orders --mode incremental
+python cli.py export products data/exports/products.xlsx
+python cli.py history
+~~~
 
-## Usage
+При экспорте существующий файл не перезаписывается. Для нового отчёта укажите новое имя.
 
-Run the pipeline:
+## Планирование
 
-```bash
-python -m src.main
-```
+На странице «Расписание» задайте интервал. Затем запустите отдельный процесс
 
-The program will:
+~~~bash
+python cli.py scheduler
+~~~
 
-1. Send a GET request to the API.
-2. Retrieve JSON data.
-3. Validate the response.
-4. Extract selected fields.
-5. Detect missing values.
-6. Remove duplicate records.
-7. Process the dataset using Pandas.
-8. Export CSV and Excel files.
-9. Generate processing statistics.
-10. Write execution logs.
+Задачи выполняются, пока работает процесс и включён компьютер. Интервалы отсчитываются в UTC. Одновременные запуски одного конвейера ограничиваются записью активного запуска в SQLite.
 
-## Output
+## Тестирование
 
-Generated files:
+~~~bash
+python -m pytest -q
+python -m tools.benchmark
+~~~
 
-- `output/api_data.csv`
-- `output/api_data.xlsx`
-- `logs/pipeline.log`
+Тесты используют временные базы и локальный HTTP-сервер. Бенчмарк запускается отдельно на 10 000 синтетических записей.
 
-## Example Statistics
+## Структура
 
-| Metric             | Example result |
-| ------------------ | -------------: |
-| Records received   |            100 |
-| Records processed  |            100 |
-| Duplicates removed |              0 |
-| Missing values     |              0 |
+~~~text
+app.py                 интерфейс Streamlit
+cli.py                 команды управления
+src/                   извлечение, обработка, хранение, запуск, отчёты
+demo_api/              генератор и локальный HTTP API
+config/examples/       примеры конфигураций
+tests/                 модульные и интеграционные тесты
+tools/                 измерение производительности
+docs/                  инструкции и снимки интерфейса
+~~~
 
-## Testing
+## Скриншоты
 
-Run automated tests:
+Реальные снимки демонстрационного приложения находятся в [docs/screenshots](docs/screenshots).
 
-```bash
-pytest -v
-```
+![Панель управления](docs/screenshots/dashboard.jpg)
 
-Current test coverage includes API requests, HTTP errors, invalid responses, data processing, duplicate removal, missing values, empty input, and file exports.
+## Документация
 
-**Latest test result: 8 passed.**
+- [Руководство пользователя](docs/user_guide.md)
+- [Подключение клиента](docs/client_setup.md)
+- [Архитектура](docs/architecture.md)
+- [Коммерческие предложения](docs/commercial_offers.md)
+- [Итоговый отчёт](docs/project_report.md)
+- [Ограничения](docs/limitations.md)
 
-## Example API
+## Ограничения
 
-This project uses [JSONPlaceholder](https://jsonplaceholder.typicode.com/) as a public test API.
+Поддерживается получение данных из API без авторизации. Bearer, Basic и API Key пока не реализованы. Инкрементальный режим предполагает поддержку фильтра времени на стороне API. Автоматического удаления отсутствующих записей нет. Объединение продаж рассчитано на схему демонстрационного магазина. Размер данных ограничен настройками пагинации, а экспорт отчёта собирает выбранный набор в памяти.
 
-## License
+## Лицензия
 
-This project is licensed under the MIT License. See the [License](License) file for details.
+См. [LICENSE.txt](LICENSE.txt).
